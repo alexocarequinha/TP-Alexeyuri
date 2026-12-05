@@ -49,6 +49,7 @@ static int compare_teams(Team *t1, Team *t2) {
 // Insere o time ja na posicao certa da tabela usando os criterios de desempate
 void tl_insert_ordered(TeamList *tl, Team *t) {
     struct node *n = (struct node *)malloc(sizeof(struct node));
+    if (!n) return;
     n->team = t;
     n->next = n->prev = NULL;
     // Caso 1: lista ainda esta vazia, o novo no vira inicio e fim
