@@ -17,9 +17,13 @@ struct team {
 Team *team_create(int id, const char *name) {
     Team *t = (Team *)malloc(sizeof(struct team));
     if (t != NULL) {
-        t->id = id;
         t->name = (char *)malloc(strlen(name) + 1);
+        if (t->name == NULL) { // Sem memoria para o nome: desfaz tudo e avisa quem chamou
+            free(t);
+            return NULL;
+        }
         strcpy(t->name, name);
+        t->id = id;
         t->wins = 0;
         t->draws = 0;
         t->losses = 0;
