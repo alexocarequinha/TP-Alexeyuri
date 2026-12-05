@@ -4,6 +4,26 @@
 #include "matchlist.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+//Alinhando a tabela bonitinho
+static int utf8_length(const char *s) {
+    int n = 0;
+    for (; *s; s++) {
+        if (((unsigned char)*s & 0xC0) != 0x80) n++;
+    }
+    return n;
+}
+static void print_padded(const char *s, int width) {
+    printf("%s", s);
+    for (int i = utf8_length(s); i < width; i++) putchar(' ');
+}
+
+static void trim_end(char *s) {
+    size_t len = strlen(s);
+    while (len > 0 && (s[len - 1] == '\r' || s[len - 1] == '\n' || s[len - 1] == ' ')) {
+        s[--len] = '\0';
+    }
+}
 
 int main(void) {
     // Cria as listas vazias para guardar os times e as partidas
@@ -20,7 +40,9 @@ int main(void) {
         while (fgets(buffer, sizeof(buffer), f_times)) {
             // Separa o ID e o nome ate a quebra de linha e joga na lista de times
             if (sscanf(buffer, "%d,%49[^\n]", &id, name) == 2) {
-                tl_append(teams, team_create(id, name));
+                trim_end(name);
+                Team *novo = team_create(id, name);
+                if (novo) tl_append(teams, novo);
             }
         }
         fclose(f_times);
@@ -34,7 +56,13 @@ int main(void) {
         while (fgets(buffer, sizeof(buffer), f_partidas)) {
             // Le os 5 campos da linha (id do jogo, id dos times e placar)
             if (sscanf(buffer, "%d,%d,%d,%d,%d", &id, &t1, &t2, &g1, &g2) == 5) {
-                ml_append(matches, match_create(id, t1, t2, g1, g2));
+                // Ignora partida que cita um time que nao existe
+                if (!tl_find_by_id(teams, t1) || !tl_find_by_id(teams, t2)) {
+                    fprintf(stderr, "Aviso: partida %d ignorada (time inexistente)\n", id);
+                } else {
+                    Match *nova = match_create(id, t1, t2, g1, g2);
+                    if (nova) ml_append(matches, nova);
+                }
             }
         }
         fclose(f_partidas);
@@ -69,8 +97,9 @@ int main(void) {
     for (int i = 0; i < tl_size(sorted); i++) {
         Team *t = tl_get(sorted, i);
         
-        printf("%-3d %-2d %-15s %-2d %-2d %-2d %-2d %-2d %-2d %d\n",
-               i + 1, team_id(t), team_name(t),
+        printf("%-3d %-2d ", i + 1, team_id(t));
+        print_padded(team_name(t), 15);
+        printf(" %-2d %-2d %-2d %-2d %-2d %-2d %d\n",
                team_wins(t), team_draws(t), team_losses(t),
                team_goals_scored(t), team_goals_conceded(t),
                team_goal_diff(t), team_points(t));
@@ -127,7 +156,9 @@ int main(void) {
         Team *t1 = tl_find_by_id(teams, match_t1(biggest_win));
         Team *t2 = tl_find_by_id(teams, match_t2(biggest_win));
         printf("Maior goleada: %s %d x %d %s\n", team_name(t1), match_g1(biggest_win), match_g2(biggest_win), team_name(t2));
-    }
+    } else {
+        printf("Nenhuma partida foi disputada ainda.\n");
+}
     // 7. Libera toda a memoria alocada antes de fechar o programa
     tl_free(teams, 1);   // Passa 1 para apagar os nos e tambem os times
     tl_free(sorted, 0);  // Passa 0 para apagar so os nos (os times ja foram apagados acima)
