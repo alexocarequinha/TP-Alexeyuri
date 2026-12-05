@@ -158,7 +158,7 @@ int main(void) {
         printf("Maior goleada: %s %d x %d %s\n", team_name(t1), match_g1(biggest_win), match_g2(biggest_win), team_name(t2));
     } else {
         printf("Nenhuma partida foi disputada ainda.\n");
-}
+    }
     // 7. Libera toda a memoria alocada antes de fechar o programa
     tl_free(teams, 1);   // Passa 1 para apagar os nos e tambem os times
     tl_free(sorted, 0);  // Passa 0 para apagar so os nos (os times ja foram apagados acima)
